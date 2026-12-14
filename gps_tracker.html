@@ -1,0 +1,908 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GPS Tracker — Аналітичний та чисельний методи</title>
+  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, Arial, sans-serif;
+      background: #0b1220;
+      color: #e2e8f0;
+      min-height: 100vh;
+    }
+
+    header {
+      padding: 16px 24px;
+      background: #111827;
+      border-bottom: 1px solid #1f2937;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    header h1 {
+      font-size: 22px;
+      font-weight: 700;
+      color: #f8fafc;
+    }
+
+    .header-sub {
+      font-size: 13px;
+      color: #94a3b8;
+    }
+
+    .header-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .status-badge {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: #1f2937;
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #ef4444;
+      transition: background 0.25s, box-shadow 0.25s;
+    }
+
+    .dot.online {
+      background: #22c55e;
+      box-shadow: 0 0 10px #22c55e;
+    }
+
+    .dot.demo {
+      background: #f59e0b;
+      box-shadow: 0 0 10px #f59e0b;
+    }
+
+    .wrapper {
+      display: grid;
+      grid-template-columns: 1fr 360px;
+      gap: 18px;
+      padding: 18px;
+      max-width: 1600px;
+      margin: 0 auto;
+    }
+
+    .chart-box,
+    .panel {
+      background: #111827;
+      border: 1px solid #1f2937;
+      border-radius: 14px;
+      padding: 18px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.28);
+    }
+
+    .chart-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .chart-title {
+      font-size: 18px;
+      color: #60a5fa;
+      font-weight: 700;
+    }
+
+    .chart-note {
+      font-size: 12px;
+      color: #94a3b8;
+    }
+
+    #chart {
+      width: 100%;
+      height: 700px;
+    }
+
+    .block {
+      margin-bottom: 18px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid #1f2937;
+    }
+
+    .block:last-child {
+      margin-bottom: 0;
+      padding-bottom: 0;
+      border-bottom: none;
+    }
+
+    .block h2 {
+      font-size: 15px;
+      margin-bottom: 10px;
+      color: #60a5fa;
+    }
+
+    .info-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 5px 0;
+      font-size: 13px;
+      border-bottom: 1px solid #1e293b;
+    }
+
+    .info-row:last-child {
+      border-bottom: none;
+    }
+
+    .info-row span:first-child {
+      color: #94a3b8;
+    }
+
+    .info-row span:last-child {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-weight: 600;
+      color: #e2e8f0;
+    }
+
+    .val-green { color: #4ade80 !important; }
+    .val-red { color: #f87171 !important; }
+    .val-blue { color: #38bdf8 !important; }
+    .val-amber { color: #fbbf24 !important; }
+
+    label {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 8px;
+      margin-bottom: 4px;
+      font-size: 13px;
+      color: #cbd5e1;
+    }
+
+    input {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      background: #1e293b;
+      color: #f8fafc;
+      font-size: 13px;
+    }
+
+    input:focus {
+      outline: none;
+      border-color: #3b82f6;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    button {
+      flex: 1;
+      padding: 8px 12px;
+      border: none;
+      border-radius: 8px;
+      background: #2563eb;
+      color: #ffffff;
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.1s;
+    }
+
+    button:hover {
+      background: #1d4ed8;
+    }
+
+    button:active {
+      transform: scale(0.98);
+    }
+
+    button.secondary {
+      background: #334155;
+    }
+
+    button.secondary:hover {
+      background: #475569;
+    }
+
+    button.demo-btn {
+      flex: 0 0 auto;
+      background: #d97706;
+      padding: 8px 14px;
+    }
+
+    button.demo-btn:hover {
+      background: #b45309;
+    }
+
+    button.demo-btn.active {
+      background: #059669;
+    }
+
+    .log {
+      background: #0b1220;
+      border: 1px solid #1e293b;
+      border-radius: 8px;
+      padding: 10px;
+      height: 150px;
+      overflow-y: auto;
+      font-size: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      line-height: 1.4;
+    }
+
+    .log div {
+      margin-bottom: 4px;
+      word-break: break-word;
+    }
+
+    @media (max-width: 1050px) {
+      .wrapper {
+        grid-template-columns: 1fr;
+      }
+      #chart {
+        height: 520px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>GPS Tracker: Аналітичний vs Чисельний</h1>
+    <div class="header-sub">Трилатерація в зоні 100×100 км (ws://localhost:21701)</div>
+  </div>
+  <div class="header-controls">
+    <button id="demoBtn" class="demo-btn" onclick="toggleDemoMode()">Увімкнути демо-режим</button>
+    <div class="status-badge">
+      <div class="dot" id="stateDot"></div>
+      <span id="stateText">Відключено</span>
+    </div>
+  </div>
+</header>
+
+<div class="wrapper">
+  <div class="chart-box">
+    <div class="chart-header">
+      <div class="chart-title">Положення супутників та об'єкта (декартові координати)</div>
+      <div class="chart-note">Зона 0–100 км | Слід руху з поступовим згасанням</div>
+    </div>
+    <div id="chart"></div>
+  </div>
+
+  <div class="panel">
+    <div class="block">
+      <h2>Поточні результати</h2>
+      <div class="info-row">
+        <span>Активних супутників</span>
+        <span id="satCount" class="val-blue">0</span>
+      </div>
+      <div class="info-row">
+        <span>Розкид receivedAt</span>
+        <span id="spreadText">-</span>
+      </div>
+      <div class="info-row">
+        <span>Аналітичний (X, Y)</span>
+        <span id="anaText" class="val-green">-</span>
+      </div>
+      <div class="info-row">
+        <span>Чисельний (X, Y)</span>
+        <span id="numText" class="val-red">-</span>
+      </div>
+      <div class="info-row">
+        <span>Різниця між методами</span>
+        <span id="diffText">-</span>
+      </div>
+      <div class="info-row">
+        <span>Ітерацій оптимізації</span>
+        <span id="iterCount">0</span>
+      </div>
+    </div>
+
+    <div class="block">
+      <h2>Порівняння стабільності (стрибки)</h2>
+      <div class="info-row">
+        <span>Валідних розрахунків</span>
+        <span id="calcCount">0</span>
+      </div>
+      <div class="info-row">
+        <span>Пропущено (великий розкид)</span>
+        <span id="skipCount" class="val-amber">0</span>
+      </div>
+      <div class="info-row">
+        <span>Сер. стрибок (Аналіт.)</span>
+        <span id="anaJitter" class="val-green">-</span>
+      </div>
+      <div class="info-row">
+        <span>Сер. стрибок (Чисельн.)</span>
+        <span id="numJitter" class="val-red">-</span>
+      </div>
+      <div class="btn-row">
+        <button class="secondary" onclick="resetStats()">Скинути статистику й слід</button>
+      </div>
+    </div>
+
+    <div class="block">
+      <h2>Параметри фільтрації</h2>
+      <label for="spreadInput">
+        <span>Поріг розкиду receivedAt (мс)</span>
+      </label>
+      <input id="spreadInput" type="number" min="50" max="5000" step="50" value="500" onchange="updateThreshold()">
+    </div>
+
+    <div class="block">
+      <h2>Журнал подій</h2>
+      <div class="log" id="logBox"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const WS_URL = "ws://localhost:21701";
+  const LIGHT_SPEED_KM_MS = 300; // c ≈ 300 км/мс (згідно з умовою роботи)
+  const ZONE_MAX_KM = 100;
+  const SAT_STALE_MS = 10000;    // видаляти супутник, якщо не оновлювався > 10 с
+  const MAX_TRAIL_POINTS = 40;   // довжина згасаючого сліду
+
+  let ws = null;
+  let reconnectTimer = null;
+  let chartReady = false;
+
+  // Зберігаємо останнє вимірювання для кожного супутника за його id
+  const satellites = new Map();
+
+  let spreadThresholdMs = 500;
+  let lastNumerical = null;
+  let lastAnalytical = null;
+
+  // Історія для сліду руху
+  let anaTrail = [];
+  let numTrail = [];
+
+  // Статистика порівняння методів
+  let validCalcs = 0;
+  let skippedCalcs = 0;
+  let anaJumps = [];
+  let numJumps = [];
+
+  // Демо-режим (для перевірки інтерфейсу без Docker)
+  let demoMode = false;
+  let demoTimer = null;
+  let demoSats = [];
+  let demoObj = { x: 50, y: 50, vx: 0.04, vy: 0.03 };
+
+  /* ---------- ДОПОМІЖНІ ФУНКЦІЇ ---------- */
+  function addLog(text, color = "#e2e8f0") {
+    const box = document.getElementById("logBox");
+    if (!box) return;
+    const row = document.createElement("div");
+    row.textContent = `[${new Date().toLocaleTimeString()}] ${text}`;
+    row.style.color = color;
+    box.prepend(row);
+    while (box.children.length > 45) {
+      box.removeChild(box.lastChild);
+    }
+  }
+
+  function setStatus(state, label) {
+    const dot = document.getElementById("stateDot");
+    const text = document.getElementById("stateText");
+    dot.classList.remove("online", "demo");
+    if (state === "online") dot.classList.add("online");
+    if (state === "demo") dot.classList.add("demo");
+    text.textContent = label;
+  }
+
+  function updateThreshold() {
+    const val = Number(document.getElementById("spreadInput").value);
+    if (!Number.isNaN(val) && val >= 50) {
+      spreadThresholdMs = val;
+      addLog(`Поріг розкиду receivedAt змінено на ${spreadThresholdMs} мс`, "#38bdf8");
+    }
+  }
+
+  function resetStats() {
+    anaTrail = [];
+    numTrail = [];
+    anaJumps = [];
+    numJumps = [];
+    validCalcs = 0;
+    skippedCalcs = 0;
+    lastAnalytical = null;
+    lastNumerical = null;
+    document.getElementById("calcCount").textContent = "0";
+    document.getElementById("skipCount").textContent = "0";
+    document.getElementById("anaJitter").textContent = "-";
+    document.getElementById("numJitter").textContent = "-";
+    addLog("Статистику та слід очищено", "#94a3b8");
+  }
+
+  /* ---------- ІНІЦІАЛІЗАЦІЯ ГРАФІКА PLOTLY ---------- */
+  function buildChart() {
+    if (typeof Plotly === "undefined") {
+      addLog("Помилка: бібліотеку Plotly.js не завантажено.", "#ef4444");
+      return;
+    }
+
+    const traces = [
+      // 0: Слід аналітичного методу
+      {
+        name: "Слід (Аналіт.)",
+        x: [],
+        y: [],
+        mode: "markers",
+        hoverinfo: "skip",
+        marker: { size: 7, color: "#22c55e", opacity: [] }
+      },
+      // 1: Слід чисельного методу
+      {
+        name: "Слід (Чисельн.)",
+        x: [],
+        y: [],
+        mode: "markers",
+        hoverinfo: "skip",
+        marker: { size: 7, color: "#ef4444", opacity: [] }
+      },
+      // 2: Супутники
+      {
+        name: "Супутники",
+        x: [],
+        y: [],
+        mode: "markers+text",
+        text: [],
+        textposition: "top center",
+        textfont: { color: "#7dd3fc", size: 11 },
+        marker: { size: 13, color: "#38bdf8", symbol: "triangle-up" }
+      },
+      // 3: Поточна точка — аналітичний метод
+      {
+        name: "Аналітичний метод",
+        x: [],
+        y: [],
+        mode: "markers",
+        marker: { size: 14, color: "#22c55e", symbol: "diamond", line: { color: "#fff", width: 1.5 } }
+      },
+      // 4: Поточна точка — чисельний метод
+      {
+        name: "Чисельний метод",
+        x: [],
+        y: [],
+        mode: "markers",
+        marker: { size: 15, color: "#ef4444", symbol: "star", line: { color: "#fff", width: 1 } }
+      }
+    ];
+
+    const layout = {
+      paper_bgcolor: "#111827",
+      plot_bgcolor: "#0b1220",
+      font: { color: "#e2e8f0" },
+      xaxis: {
+        title: "X (км)",
+        range: [0, ZONE_MAX_KM],
+        dtick: 10,
+        gridcolor: "#1e293b",
+        zerolinecolor: "#334155"
+      },
+      yaxis: {
+        title: "Y (км)",
+        range: [0, ZONE_MAX_KM],
+        dtick: 10,
+        gridcolor: "#1e293b",
+        zerolinecolor: "#334155",
+        scaleanchor: "x",
+        scaleratio: 1
+      },
+      legend: {
+        orientation: "h",
+        y: 1.08,
+        x: 0
+      },
+      margin: { t: 45, l: 55, r: 25, b: 50 }
+    };
+
+    Plotly.newPlot("chart", traces, layout, {
+      responsive: true,
+      displaylogo: false
+    }).then(() => {
+      chartReady = true;
+    });
+  }
+
+  /* ---------- WEBSOCKET ---------- */
+  function closeConnection() {
+    if (reconnectTimer) {
+      clearTimeout(reconnectTimer);
+      reconnectTimer = null;
+    }
+    if (ws) {
+      ws.onopen = ws.onclose = ws.onerror = ws.onmessage = null;
+      try { ws.close(); } catch (_) {}
+      ws = null;
+    }
+  }
+
+  function openConnection() {
+    if (demoMode) return;
+    closeConnection();
+
+    if (window.location.protocol === "https:") {
+      setStatus("offline", "HTTPS-прев'ю");
+      addLog("HTTPS-прев'ю блокує ws://localhost:21701. Відкрийте файл локально для Docker або увімкніть «Демо-режим».", "#f59e0b");
+      return;
+    }
+
+    try {
+      ws = new WebSocket(WS_URL);
+    } catch (err) {
+      setStatus("offline", "Помилка WS");
+      addLog("Помилка створення WebSocket: " + err.message, "#ef4444");
+      return;
+    }
+
+    ws.onopen = () => {
+      setStatus("online", "Підключено");
+      addLog("Підключено до " + WS_URL, "#22c55e");
+    };
+
+    ws.onclose = () => {
+      if (demoMode) return;
+      setStatus("offline", "Відключено");
+      addLog("З'єднання закрито. Повтор через 3 с...", "#ef4444");
+      reconnectTimer = setTimeout(openConnection, 3000);
+    };
+
+    ws.onerror = () => {
+      if (demoMode) return;
+      addLog("Помилка WebSocket (перевірте Docker-контейнер на порту 21701)", "#ef4444");
+    };
+
+    ws.onmessage = (event) => {
+      try {
+        const msg = JSON.parse(event.data);
+        handleSatelliteMessage(msg);
+      } catch (err) {
+        addLog("Помилка парсингу JSON: " + err.message, "#ef4444");
+      }
+    };
+  }
+
+  /* ---------- ОБРОБКА ВИМІРЮВАНЬ ---------- */
+  function handleSatelliteMessage(msg) {
+    if (!msg || !msg.id) return;
+
+    // Відстань R = 300 * (receivedAt - sentAt) км
+    const dtMs = Math.max(0, msg.receivedAt - msg.sentAt);
+    const distanceKm = LIGHT_SPEED_KM_MS * dtMs;
+
+    satellites.set(msg.id, {
+      id: msg.id,
+      x: msg.x,
+      y: msg.y,
+      sentAt: msg.sentAt,
+      receivedAt: msg.receivedAt,
+      distance: distanceKm,
+      localTime: Date.now()
+    });
+
+    // Видаляємо застарілі супутники, що вилетіли за межі зони
+    const now = Date.now();
+    for (const [id, sat] of satellites.entries()) {
+      if (now - sat.localTime > SAT_STALE_MS) {
+        satellites.delete(id);
+      }
+    }
+
+    // Беремо 3 найсвіжіші супутники
+    const activeSats = [...satellites.values()]
+      .sort((a, b) => b.receivedAt - a.receivedAt)
+      .slice(0, 3);
+
+    document.getElementById("satCount").textContent = activeSats.length;
+
+    if (activeSats.length < 3) return;
+
+    // Перевірка розкиду моментів receivedAt
+    const times = activeSats.map((s) => s.receivedAt);
+    const spreadMs = Math.max(...times) - Math.min(...times);
+    const spreadEl = document.getElementById("spreadText");
+    spreadEl.textContent = `${spreadMs.toFixed(1)} мс`;
+
+    if (spreadMs > spreadThresholdMs) {
+      spreadEl.className = "val-amber";
+      skippedCalcs++;
+      document.getElementById("skipCount").textContent = skippedCalcs;
+      redraw(activeSats, null, null);
+      return;
+    }
+
+    spreadEl.className = "val-green";
+
+    // 1. Аналітичний метод
+    const analytical = analyticalTrilateration(activeSats);
+
+    // Початкове наближення для чисельного методу: аналітичний розв'язок або попередня точка
+    const initialGuess = analytical || lastNumerical || {
+      x: (activeSats[0].x + activeSats[1].x + activeSats[2].x) / 3,
+      y: (activeSats[0].y + activeSats[1].y + activeSats[2].y) / 3
+    };
+
+    // 2. Чисельний метод (градієнтний спуск з аналітичним градієнтом)
+    const numerical = numericalOptimization(activeSats, initialGuess);
+
+    updateMetrics(analytical, numerical);
+    redraw(activeSats, analytical, numerical);
+  }
+
+  /* ---------- 1. АНАЛІТИЧНИЙ МЕТОД (ТРИЛАТЕРАЦІЯ) ---------- */
+  function analyticalTrilateration(sats) {
+    const [s1, s2, s3] = sats;
+    const r1 = s1.distance;
+    const r2 = s2.distance;
+    const r3 = s3.distance;
+
+    const A = 2 * (s2.x - s1.x);
+    const B = 2 * (s2.y - s1.y);
+    const C = r1 * r1 - r2 * r2 - s1.x * s1.x + s2.x * s2.x - s1.y * s1.y + s2.y * s2.y;
+
+    const D = 2 * (s3.x - s2.x);
+    const E = 2 * (s3.y - s2.y);
+    const F = r2 * r2 - r3 * r3 - s2.x * s2.x + s3.x * s3.x - s2.y * s2.y + s3.y * s3.y;
+
+    const det = E * A - B * D;
+
+    // Виявлення нестійкої конфігурації (супутники майже на одній прямій)
+    if (Math.abs(det) < 1e-3) {
+      addLog("Аналітичний метод: супутники майже на одній прямій (det ≈ 0)", "#f59e0b");
+      return null;
+    }
+
+    const x = (C * E - F * B) / det;
+    const y = (C * D - A * F) / (B * D - A * E);
+
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return null;
+    return { x, y };
+  }
+
+  /* ---------- 2. ЧИСЕЛЬНИЙ МЕТОД (ГРАДІЄНТНИЙ СПУСК) ---------- */
+  function lossFunction(x, y, sats) {
+    let sum = 0;
+    for (let i = 0; i < sats.length; i++) {
+      const dist = Math.hypot(x - sats[i].x, y - sats[i].y);
+      const err = dist - sats[i].distance;
+      sum += err * err;
+    }
+    return sum;
+  }
+
+  function numericalOptimization(sats, startPoint) {
+    let x = startPoint.x;
+    let y = startPoint.y;
+
+    let lr = 0.25;          // початковий крок навчання
+    const maxIter = 200;
+    const tol = 1e-7;
+    let iter = 0;
+
+    let currentLoss = lossFunction(x, y, sats);
+
+    for (iter = 0; iter < maxIter; iter++) {
+      // Аналітичний градієнт функції втрат L(x, y)
+      let gx = 0;
+      let gy = 0;
+
+      for (let i = 0; i < sats.length; i++) {
+        const dx = x - sats[i].x;
+        const dy = y - sats[i].y;
+        const dist = Math.hypot(dx, dy);
+        if (dist > 1e-9) {
+          const factor = 2 * (dist - sats[i].distance) / dist;
+          gx += factor * dx;
+          gy += factor * dy;
+        }
+      }
+
+      const gradNorm = Math.hypot(gx, gy);
+      if (gradNorm < tol) break;
+
+      // Адаптивний підбір кроку (backtracking) для гарантованої збіжності
+      let nx = x - lr * gx;
+      let ny = y - lr * gy;
+      let nextLoss = lossFunction(nx, ny, sats);
+
+      while (nextLoss > currentLoss && lr > 1e-5) {
+        lr *= 0.5;
+        nx = x - lr * gx;
+        ny = y - lr * gy;
+        nextLoss = lossFunction(nx, ny, sats);
+      }
+
+      const stepDist = Math.hypot(nx - x, ny - y);
+      x = nx;
+      y = ny;
+      currentLoss = nextLoss;
+
+      if (stepDist < tol) break;
+    }
+
+    return { x, y, iterations: iter };
+  }
+
+  /* ---------- ОНОВЛЕННЯ МЕТРИК ТА СЛІДУ ---------- */
+  function updateMetrics(analytical, numerical) {
+    validCalcs++;
+    document.getElementById("calcCount").textContent = validCalcs;
+    document.getElementById("iterCount").textContent = numerical.iterations;
+
+    if (analytical) {
+      document.getElementById("anaText").textContent = `(${analytical.x.toFixed(2)}, ${analytical.y.toFixed(2)})`;
+      if (lastAnalytical) {
+        anaJumps.push(Math.hypot(analytical.x - lastAnalytical.x, analytical.y - lastAnalytical.y));
+        if (anaJumps.length > 200) anaJumps.shift();
+      }
+      lastAnalytical = analytical;
+      anaTrail.push({ x: analytical.x, y: analytical.y });
+      if (anaTrail.length > MAX_TRAIL_POINTS) anaTrail.shift();
+    } else {
+      document.getElementById("anaText").textContent = "нестійкий";
+    }
+
+    document.getElementById("numText").textContent = `(${numerical.x.toFixed(2)}, ${numerical.y.toFixed(2)})`;
+    if (lastNumerical) {
+      numJumps.push(Math.hypot(numerical.x - lastNumerical.x, numerical.y - lastNumerical.y));
+      if (numJumps.length > 200) numJumps.shift();
+    }
+    lastNumerical = numerical;
+    numTrail.push({ x: numerical.x, y: numerical.y });
+    if (numTrail.length > MAX_TRAIL_POINTS) numTrail.shift();
+
+    if (analytical) {
+      const diffKm = Math.hypot(analytical.x - numerical.x, analytical.y - numerical.y);
+      document.getElementById("diffText").textContent = `${(diffKm * 1000).toFixed(1)} м`;
+    } else {
+      document.getElementById("diffText").textContent = "-";
+    }
+
+    if (anaJumps.length > 0) {
+      const avgAna = anaJumps.reduce((a, b) => a + b, 0) / anaJumps.length;
+      document.getElementById("anaJitter").textContent = `${(avgAna * 1000).toFixed(1)} м`;
+    }
+    if (numJumps.length > 0) {
+      const avgNum = numJumps.reduce((a, b) => a + b, 0) / numJumps.length;
+      document.getElementById("numJitter").textContent = `${(avgNum * 1000).toFixed(1)} м`;
+    }
+  }
+
+  /* ---------- ОНОВЛЕННЯ ГРАФІКА ---------- */
+  function redraw(sats, analytical, numerical) {
+    if (!chartReady || typeof Plotly === "undefined") return;
+
+    const anaOpacities = anaTrail.map((_, idx) => 0.1 + 0.65 * ((idx + 1) / anaTrail.length));
+    const numOpacities = numTrail.map((_, idx) => 0.1 + 0.65 * ((idx + 1) / numTrail.length));
+
+    Plotly.restyle("chart", {
+      x: [
+        anaTrail.map((p) => p.x),
+        numTrail.map((p) => p.x),
+        sats.map((s) => s.x),
+        analytical ? [analytical.x] : [],
+        numerical ? [numerical.x] : []
+      ],
+      y: [
+        anaTrail.map((p) => p.y),
+        numTrail.map((p) => p.y),
+        sats.map((s) => s.y),
+        analytical ? [analytical.y] : [],
+        numerical ? [numerical.y] : []
+      ],
+      text: [
+        [],
+        [],
+        sats.map((s) => "SAT " + s.id.slice(0, 6)),
+        [],
+        []
+      ],
+      "marker.opacity": [
+        anaOpacities,
+        numOpacities,
+        1,
+        1,
+        1
+      ]
+    }, [0, 1, 2, 3, 4]);
+  }
+
+  /* ---------- ДЕМО-РЕЖИМ (локальна емуляція GPS 100×100 км) ---------- */
+  function initDemo() {
+    demoObj = { x: 45, y: 45, vx: 0.08, vy: 0.05 };
+    demoSats = [
+      { id: "demo-sat-1", x: 15, y: 85, vx: 0.25, vy: -0.1 },
+      { id: "demo-sat-2", x: 85, y: 80, vx: -0.15, vy: -0.2 },
+      { id: "demo-sat-3", x: 50, y: 12, vx: 0.2, vy: 0.15 }
+    ];
+  }
+
+  function stepDemo() {
+    demoObj.x = Math.min(90, Math.max(10, demoObj.x + demoObj.vx));
+    demoObj.y = Math.min(90, Math.max(10, demoObj.y + demoObj.vy));
+    if (demoObj.x <= 10 || demoObj.x >= 90) demoObj.vx *= -1;
+    if (demoObj.y <= 10 || demoObj.y >= 90) demoObj.vy *= -1;
+
+    const now = Date.now();
+    demoSats.forEach((sat, idx) => {
+      sat.x += sat.vx;
+      sat.y += sat.vy;
+      if (sat.x < 5 || sat.x > 95) sat.vx *= -1;
+      if (sat.y < 5 || sat.y > 95) sat.vy *= -1;
+
+      const trueDistKm = Math.hypot(demoObj.x - sat.x, demoObj.y - sat.y);
+      // Додаємо реалістичний шум ~90 м (0.09 км)
+      const noiseKm = (Math.random() + Math.random() - 1) * 0.15;
+      const measuredDistKm = Math.max(0.1, trueDistKm + noiseKm);
+      const sentAt = now + idx * 40;
+      const receivedAt = sentAt + measuredDistKm / LIGHT_SPEED_KM_MS;
+
+      handleSatelliteMessage({
+        id: sat.id,
+        x: sat.x,
+        y: sat.y,
+        sentAt,
+        receivedAt
+      });
+    });
+  }
+
+  function toggleDemoMode() {
+    const btn = document.getElementById("demoBtn");
+    demoMode = !demoMode;
+
+    if (demoMode) {
+      closeConnection();
+      satellites.clear();
+      resetStats();
+      initDemo();
+      demoTimer = setInterval(stepDemo, 300);
+      setStatus("demo", "Демо-режим");
+      btn.textContent = "Вимкнути демо-режим";
+      btn.classList.add("active");
+      addLog("Увімкнено локальний демо-режим (зона 100×100 км, шум ~90 м)", "#f59e0b");
+    } else {
+      if (demoTimer) {
+        clearInterval(demoTimer);
+        demoTimer = null;
+      }
+      satellites.clear();
+      resetStats();
+      btn.textContent = "Увімкнути демо-режим";
+      btn.classList.remove("active");
+      addLog("Демо-режим вимкнено. Підключення до WebSocket...", "#94a3b8");
+      openConnection();
+    }
+  }
+
+  window.addEventListener("DOMContentLoaded", () => {
+    buildChart();
+    openConnection();
+  });
+</script>
+</body>
+</html>
